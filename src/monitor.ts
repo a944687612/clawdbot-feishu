@@ -51,7 +51,30 @@ export async function monitorFeishuProvider(opts: MonitorFeishuOpts = {}): Promi
     return monitorWebSocket({ cfg, feishuCfg: feishuCfg!, runtime: opts.runtime, abortSignal: opts.abortSignal });
   }
 
-  log("feishu: webhook mode not implemented in monitor, use HTTP server directly");
+  if (connectionMode === "webhook") {
+    return monitorWebhook({ cfg, feishuCfg: feishuCfg!, runtime: opts.runtime, abortSignal: opts.abortSignal });
+  }
+
+  throw new Error(`feishu: unsupported connectionMode: ${connectionMode}`);
+}
+
+async function monitorWebhook(params: {
+  cfg: ClawdbotConfig;
+  feishuCfg: FeishuConfig;
+  runtime?: RuntimeEnv;
+  abortSignal?: AbortSignal;
+}): Promise<void> {
+  const { cfg, feishuCfg, runtime, abortSignal } = params;
+  const log = runtime?.log ?? console.log;
+
+  log("feishu: starting webhook server...");
+
+  const { startWebhookServer } = await import("./webhook.js");
+  return startWebhookServer({
+    config: cfg,
+    runtime,
+    abortSignal,
+  });
 }
 
 async function monitorWebSocket(params: {
